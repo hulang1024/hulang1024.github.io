@@ -17,9 +17,9 @@ seq calls. See also - realized?
 
 > 它接收一个表达式序列body，body应该返回一个ISeq或nil，lazy-seq会返回一个Seqable对象，在第一次对它进行调用seq时body会被调用，然后将结果缓存起来，后续再次调用seq时直接返回缓存结果。
 
-`lazy-seq`的定义：
+`lazy-seq`的[定义](https://github.com/clojure/clojure/blob/master/src/clj/clojure/core.clj)：
 ```clojure
-;; 摘自[clj/clojure/core.clj](https://github.com/clojure/clojure/blob/master/src/clj/clojure/core.clj)源码，去掉了多余的元数据
+;; 去掉了多余的元数据
 (defmacro lazy-seq [& body]
   (list 'new 'clojure.lang.LazySeq (list* fn* [] body)))    
 
