@@ -1,5 +1,6 @@
 ---
 title: 我为什么使用Clojure
+date: 2024-11-17 20:00:00
 ---
 它是**Lisp**。Clojure是一种实用的Lisp方言，对于已经用过Scheme，Racket等Lisp的人来说，它是一个可以尝试的选项。
 

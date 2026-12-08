@@ -1,5 +1,6 @@
 ---
 title: 学习clojure中的lazy-seq
+date: 2024-12-08 21:00:00
 ---
 clojure是一个部分惰性的语言。它体现在处理序列类型的方式。而序列类型是clojure集合的一种抽象。
 `lazy-seq`是创建惰性序列的API。
@@ -19,7 +20,7 @@ seq calls. See also - realized?
 
 `lazy-seq`的[定义](https://github.com/clojure/clojure/blob/master/src/clj/clojure/core.clj)：
 ```clojure
-;; 去掉了多余的元数据
+;; 去掉了元数据
 (defmacro lazy-seq [& body]
   (list 'new 'clojure.lang.LazySeq (list* fn* [] body)))    
 
@@ -113,7 +114,7 @@ public final class LazySeq extends Obj implements ISeq, Sequential, List, IPendi
 * 它是序列(ISeq)，是一个顺序集合，也是一个IPending(实现了`boolean isRealized()`)
 * 它内部持有一个ISeq `s`
 * 唯一公开构造器，接收一个fn，这个fn也就是clojure函数lazy-seq的参数包装成函数的一个表达式序列
-* seq会调用realize、而first、next、more会调用realize。所以不只是seq会触发realize，我们也会通过这些API间接调用seq。通过搜索源码realize的所有调用处，得知这些函数调用了它，完整列表：first、next、more、cons、equiv、Object.hashCode、Object.equals、List.toArray、List.isEmpty、List.contains、List.indexOf。也就是说，当直接或间接调用这些API时，都会触发realize过程。
+* seq会调用realize、而first、next、more会调用seq。所以不只是seq会触发realize，我们也会通过其它API间接调用realize。通过搜索源码realize的所有调用处，得知这些函数调用了它，包括但不限于：first、next、more、count、cons、equiv、Object.hashCode、Object.equals、List.toArray、List.isEmpty、List.contains、List.indexOf。也就是说，当直接或间接调用这些API时，都会触发realize过程。
 * 在实现内部，`lock==null`表示已经realized
 
 
@@ -176,7 +177,7 @@ final private void realize() {
 ```
 
 解释：
-* force执行对fn进行调用。
+* force执行对fn (body)进行调用，lock保证在多线程下fn只执行一次。
 * sval，当从unrealized到realized状态时，返回调用fn返回的值，否则返回内部持有的ISeq `s`
 * unwrap做解包嵌套的LazySeq对象，可能是应对不必要的lazy-seq调用嵌套
 * realize首先做force，得到了sv，然后判断sv是否为另一个LazySeq，如果是则解包。最后再做一个seq(sv)的调用，保证sv是一个ISeq。然后将将它存储到ISeq `s`中作为lazy-seq realize的缓存。
