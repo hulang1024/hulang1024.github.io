@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 5.4.2">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha256-4Lad8m4ZWW1Lgb9+sMVLYEfnIh7BjV1NQMEe79Pviks=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"hulang1024.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="clojure是一个部分惰性的语言。它体现在处理序列类型的方式。而序列类型是clojure集合的一种抽象。lazy-seq是创建惰性序列的API。 定义lazy-seq的文档:  (lazy-seq &amp; body)   Takes a body of expressions that returns an ISeq or nil, and yieldsa Seqable object th">
+<meta property="og:type" content="article">
+<meta property="og:title" content="学习clojure中的lazy-seq">
+<meta property="og:url" content="https://hulang1024.github.io/2026/12/08/lazy-seq/">
+<meta property="og:site_name" content="hulang1024">
+<meta property="og:description" content="clojure是一个部分惰性的语言。它体现在处理序列类型的方式。而序列类型是clojure集合的一种抽象。lazy-seq是创建惰性序列的API。 定义lazy-seq的文档:  (lazy-seq &amp; body)   Takes a body of expressions that returns an ISeq or nil, and yieldsa Seqable object th">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-08T13:21:39.896Z">
+<meta property="article:modified_time" content="2026-12-08T13:21:39.907Z">
+<meta property="article:author" content="HuLang">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://hulang1024.github.io/2026/12/08/lazy-seq/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://hulang1024.github.io/2026/12/08/lazy-seq/","path":"2026/12/08/lazy-seq/","title":"学习clojure中的lazy-seq"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>学习clojure中的lazy-seq | hulang1024</title>
+  
+
+
+
+
+
+
+
+
+  
+<script src="/js/utils.js" defer></script><script src="/js/motion.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-search popup-trigger" aria-label="搜索" role="button">
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">hulang1024</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-toggle" aria-label="切换导航栏" role="button">
+  </div>
+</div>
+
+
+
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AE%9A%E4%B9%89"><span class="nav-number">1.</span> <span class="nav-text">定义</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9F%BA%E6%9C%AC%E8%A1%A8%E7%8E%B0"><span class="nav-number">2.</span> <span class="nav-text">基本表现</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#realize%E6%B5%81%E7%A8%8B"><span class="nav-number">2.1.</span> <span class="nav-text">realize流程</span></a></li></ol></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">HuLang</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">4</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+  </nav>
+</div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://hulang1024.github.io/2026/12/08/lazy-seq/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="HuLang">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="hulang1024">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="学习clojure中的lazy-seq | hulang1024">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          学习clojure中的lazy-seq
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-08 21:21:39" itemprop="dateCreated datePublished" datetime="2026-12-08T21:21:39+08:00">2026-12-08</time>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>clojure是一个部分惰性的语言。它体现在处理序列类型的方式。而序列类型是clojure集合的一种抽象。<br><code>lazy-seq</code>是创建惰性序列的API。</p>
+<h2 id="定义"><a href="#定义" class="headerlink" title="定义"></a>定义</h2><p><a target="_blank" rel="noopener" href="https://clojuredocs.org/clojure.core/lazy-seq">lazy-seq的文档</a>:</p>
+<blockquote>
+<p>(lazy-seq &amp; body)</p>
+</blockquote>
+<blockquote>
+<p>Takes a body of expressions that returns an ISeq or nil, and yields<br>a Seqable object that will invoke the body only the first time seq<br>is called, and will cache the result and return it on all subsequent<br>seq calls. See also - realized?</p>
+</blockquote>
+<blockquote>
+<p>它接收一个表达式序列body，body应该返回一个ISeq或nil，lazy-seq会返回一个Seqable对象，在第一次对它进行调用seq时body会被调用，然后将结果缓存起来，后续再次调用seq时直接返回缓存结果。</p>
+</blockquote>
+<p><code>lazy-seq</code>的定义：</p>
+<figure class="highlight clojure"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">;; 摘自clojure/core.clj源码，去掉了多余的元数据</span></span><br><span class="line">(<span class="keyword">defmacro</span> <span class="title">lazy-seq</span> [&amp; body]</span><br><span class="line">  (<span class="name"><span class="built_in">list</span></span> &#x27;new &#x27;clojure.lang.LazySeq (<span class="name"><span class="built_in">list*</span></span> fn* [] body)))    </span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>lazy-seq是一个宏，它的参数是一个序列，返回一个form：<code>(new clojure.lang.LazySeq (fn* [] ...))</code><br>注意，lazy-seq用list和list*来构造form，list返回clojure.lang.PersistentList，而list*返回clojure.lang.Cons。但它们都是seq:</p>
+<figure class="highlight clojure"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">;; List是序列</span></span><br><span class="line">(<span class="name"><span class="built_in">seq?</span></span> (<span class="name"><span class="built_in">list</span></span> <span class="number">1</span> <span class="number">2</span>)) <span class="comment">;=&gt; true</span></span><br><span class="line"><span class="comment">;; Cons是序列</span></span><br><span class="line">(<span class="name"><span class="built_in">seq?</span></span> (<span class="name"><span class="built_in">cons</span></span> + &#x27;(<span class="number">2</span>))) <span class="comment">;=&gt; true</span></span><br><span class="line"><span class="comment">;; = 比较集合值?</span></span><br><span class="line">(<span class="name"><span class="built_in">=</span></span> (<span class="name"><span class="built_in">list*</span></span> + &#x27;(<span class="number">2</span>))</span><br><span class="line">   (<span class="name"><span class="built_in">list</span></span> + <span class="number">2</span>)</span><br><span class="line">   (<span class="name"><span class="built_in">cons</span></span> + &#x27;(<span class="number">2</span>))) <span class="comment">;=&gt; true</span></span><br></pre></td></tr></table></figure>
+
+<p>通过定义，我们可以得知：</p>
+<ul>
+<li>clojure的form是由序列来构造，而不仅仅是list。</li>
+<li>这里之所以同时用到list<em>，只是因为list\</em>最后一个参数是接收一个序列，而body是一个序列。</li>
+<li>lazy-seq是创建一个<code>clojure.lang.LazySeq</code>对象，<code>(fn [] 表达式序列)</code>作为其构造器参数</li>
+</ul>
+<h2 id="基本表现"><a href="#基本表现" class="headerlink" title="基本表现"></a>基本表现</h2><p>lazy-seq与序列API有着联系。我们来验证文档中lazy-seq的表现：</p>
+<figure class="highlight clojure"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">(<span class="name"><span class="built_in">seq?</span></span> (<span class="name"><span class="built_in">range</span></span> <span class="number">10000000</span>)) <span class="comment">;=&gt; true</span></span><br><span class="line">(<span class="keyword">def</span> <span class="title">lz</span> (<span class="name"><span class="built_in">lazy-seq</span></span> (<span class="name">println</span> <span class="string">&quot;realize&quot;</span>) (<span class="name"><span class="built_in">range</span></span> <span class="number">10000000</span>)))</span><br><span class="line">(<span class="name"><span class="built_in">type</span></span> lz) <span class="comment">;=&gt; clojure.lang.LazySeq</span></span><br><span class="line">(<span class="name">realized?</span> lz) <span class="comment">;=&gt; false</span></span><br><span class="line">(<span class="keyword">def</span> <span class="title">xs</span> (<span class="name"><span class="built_in">seq</span></span> lz)) <span class="comment">;=&gt; 调用seq输出了 realized</span></span><br><span class="line">(<span class="name">realized?</span> lz) <span class="comment">;=&gt; true</span></span><br><span class="line">(<span class="name"><span class="built_in">type</span></span> xs) <span class="comment">;=&gt; clojure.lang.LongRange</span></span><br><span class="line"><span class="comment">;测试再次调用seq</span></span><br><span class="line">(<span class="name"><span class="built_in">seq</span></span> lz) <span class="comment">;=&gt; (0 1 2 ...) 无打印</span></span><br><span class="line"><span class="comment">;; 测试是否是同一个对象</span></span><br><span class="line">(<span class="name">identical?</span> xs (<span class="name"><span class="built_in">seq</span></span> lz)) <span class="comment">;=&gt; true</span></span><br></pre></td></tr></table></figure>
+<p>结果符合文档所述:</p>
+<ul>
+<li>懒求值，通过realized?观测。</li>
+<li>seq导致body调用。</li>
+<li>缓存body求值结果。</li>
+</ul>
+<h3 id="realize流程"><a href="#realize流程" class="headerlink" title="realize流程"></a><em>realize</em>流程</h3><p>为了精确得到其流程，我们可以去看源码，在jvm/clojure/lang/LazySeq.java中：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">final</span> <span class="keyword">class</span> <span class="title class_">LazySeq</span> <span class="keyword">extends</span> <span class="title class_">Obj</span> <span class="keyword">implements</span> <span class="title class_">ISeq</span>, Sequential, List, IPending, IHashEq&#123;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">transient</span> IFn fn;</span><br><span class="line">    <span class="keyword">private</span> Object sv;</span><br><span class="line">    <span class="keyword">private</span> ISeq s;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">volatile</span> Lock lock;</span><br><span class="line"></span><br><span class="line">    <span class="type">public</span> <span class="title function_">LazySeq</span><span class="params">(IFn f)</span>&#123;</span><br><span class="line">        fn = f;</span><br><span class="line">        lock = <span class="keyword">new</span> <span class="title class_">ReentrantLock</span>();</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">final</span> <span class="type">ISeq</span> <span class="title function_">seq</span><span class="params">()</span>&#123;</span><br><span class="line">        <span class="keyword">if</span>(lock != <span class="literal">null</span>)</span><br><span class="line">            realize();</span><br><span class="line">        <span class="keyword">return</span> s;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="type">Object</span> <span class="title function_">first</span><span class="params">()</span>&#123;</span><br><span class="line">        seq();</span><br><span class="line">        <span class="keyword">if</span>(s == <span class="literal">null</span>)</span><br><span class="line">            <span class="keyword">return</span> <span class="literal">null</span>;</span><br><span class="line">        <span class="keyword">return</span> s.first();</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="type">ISeq</span> <span class="title function_">next</span><span class="params">()</span>&#123;</span><br><span class="line">        seq();</span><br><span class="line">        <span class="keyword">if</span>(s == <span class="literal">null</span>)</span><br><span class="line">            <span class="keyword">return</span> <span class="literal">null</span>;</span><br><span class="line">        <span class="keyword">return</span> s.next();	</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="type">ISeq</span> <span class="title function_">more</span><span class="params">()</span>&#123;</span><br><span class="line">        seq();</span><br><span class="line">        <span class="keyword">if</span>(s == <span class="literal">null</span>)</span><br><span class="line">            <span class="keyword">return</span> PersistentList.EMPTY;</span><br><span class="line">        <span class="keyword">return</span> s.more();</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="type">boolean</span> <span class="title function_">isRealized</span><span class="params">()</span>&#123;</span><br><span class="line">        <span class="keyword">return</span> lock == <span class="literal">null</span>;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="comment">// 省略很多...</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>通过此类定义得知：</p>
+<ul>
+<li>它是序列(ISeq)，是一个顺序集合，也是一个IPending(实现了<code>boolean isRealized()</code>)</li>
+<li>它内部持有一个ISeq <code>s</code></li>
+<li>唯一公开构造器，接收一个fn，这个fn也就是clojure函数lazy-seq的参数包装成函数的一个表达式序列</li>
+<li>seq会调用realize、而first、next、more会调用realize。所以不只是seq会触发realize，我们也会通过这些API间接调用seq。通过搜索源码realize的所有调用处，得知这些函数调用了它，完整列表：first、next、more、cons、equiv、Object.hashCode、Object.equals、List.toArray、List.isEmpty、List.contains、List.indexOf。也就是说，当直接或间接调用这些API时，都会触发realize过程。</li>
+<li>在实现内部，<code>lock==null</code>表示已经realized</li>
+</ul>
+<p>继续看相关realize的定义：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// MUST be locked when called!</span></span><br><span class="line"><span class="keyword">final</span> <span class="keyword">private</span> <span class="type">void</span> <span class="title function_">force</span><span class="params">()</span> &#123;</span><br><span class="line">	<span class="keyword">if</span> (fn != <span class="literal">null</span>) &#123;</span><br><span class="line">		sv = fn.invoke();</span><br><span class="line">		fn = <span class="literal">null</span>;</span><br><span class="line">	&#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">final</span> <span class="keyword">private</span> <span class="type">Object</span> <span class="title function_">sval</span><span class="params">()</span> &#123;</span><br><span class="line">    <span class="type">Lock</span> <span class="variable">l</span> <span class="operator">=</span> lock;</span><br><span class="line">    <span class="keyword">if</span>(l != <span class="literal">null</span>) &#123;</span><br><span class="line">        l.lock();</span><br><span class="line">        <span class="keyword">try</span> &#123;</span><br><span class="line">            <span class="comment">//must re-examine under lock</span></span><br><span class="line">            <span class="keyword">if</span>(lock != <span class="literal">null</span>) &#123; <span class="comment">//unrealized</span></span><br><span class="line">                force();</span><br><span class="line">                <span class="keyword">return</span> sv;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125; <span class="keyword">finally</span> &#123;</span><br><span class="line">            l.unlock();</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="comment">// realized, read of lock above guarantees visibility of s</span></span><br><span class="line">    <span class="keyword">return</span> s;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">final</span> <span class="keyword">private</span> <span class="type">Object</span> <span class="title function_">unwrap</span><span class="params">(Object ls)</span>&#123;</span><br><span class="line">    <span class="keyword">while</span>(ls <span class="keyword">instanceof</span> LazySeq) &#123;</span><br><span class="line">        ls = ((LazySeq) ls).sval();</span><br><span class="line">        &#125;</span><br><span class="line">    <span class="keyword">return</span> ls;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">final</span> <span class="keyword">private</span> <span class="type">void</span> <span class="title function_">realize</span><span class="params">()</span> &#123;</span><br><span class="line">	<span class="type">Lock</span> <span class="variable">l</span> <span class="operator">=</span> lock;</span><br><span class="line">	<span class="keyword">if</span>(l != <span class="literal">null</span>) &#123;</span><br><span class="line">		l.lock();</span><br><span class="line">		<span class="keyword">try</span> &#123;</span><br><span class="line">            <span class="comment">//must re-examine under lock</span></span><br><span class="line">            <span class="keyword">if</span>(lock != <span class="literal">null</span>) &#123;</span><br><span class="line">                force();</span><br><span class="line">                <span class="type">Object</span> <span class="variable">ls</span> <span class="operator">=</span> sv;</span><br><span class="line">                sv = <span class="literal">null</span>;</span><br><span class="line">                <span class="keyword">if</span>(ls <span class="keyword">instanceof</span> LazySeq)</span><br><span class="line">                    ls = unwrap(ls);</span><br><span class="line">                s = RT.seq(ls);</span><br><span class="line">                lock = <span class="literal">null</span>;</span><br><span class="line">                &#125;</span><br><span class="line">		    &#125;</span><br><span class="line">        <span class="keyword">finally</span> &#123;</span><br><span class="line">			l.unlock();</span><br><span class="line">		&#125;</span><br><span class="line">	&#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>解释：</p>
+<ul>
+<li>force执行对fn进行调用。</li>
+<li>sval，当从unrealized到realized状态时，返回调用fn返回的值，否则返回内部持有的ISeq <code>s</code></li>
+<li>unwrap做解包嵌套的LazySeq对象，可能是应对不必要的lazy-seq调用嵌套</li>
+<li>realize首先做force，得到了sv，然后判断sv是否为另一个LazySeq，如果是则解包。最后再做一个seq(sv)的调用，保证sv是一个ISeq。然后将将它存储到ISeq <code>s</code>中作为lazy-seq realize的缓存。</li>
+<li>有趣的一些点：在realize中，局部变量ls是最后解包的结果，因此要单独定义它，在用sv初始化它之后，sv就会设为null让GC处理。s则是最终得到的序列。</li>
+</ul>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/11/24/bubble-sort/" rel="prev" title="冒泡排序算法的函数式实现">
+                  <i class="fa fa-angle-left"></i> 冒泡排序算法的函数式实现
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">HuLang</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+</body>
+</html>
