@@ -19,7 +19,7 @@ seq calls. See also - realized?
 
 `lazy-seq`的定义：
 ```clojure
-;; 摘自clojure/core.clj源码，去掉了多余的元数据
+;; 摘自[clj/clojure/core.clj](https://github.com/clojure/clojure/blob/master/src/clj/clojure/core.clj)源码，去掉了多余的元数据
 (defmacro lazy-seq [& body]
   (list 'new 'clojure.lang.LazySeq (list* fn* [] body)))    
 
@@ -63,7 +63,7 @@ lazy-seq与序列API有着联系。我们来验证文档中lazy-seq的表现：
 * 缓存body求值结果。
 
 ### *realize*流程
-为了精确得到其流程，我们可以去看源码，在jvm/clojure/lang/LazySeq.java中：
+为了精确得到其流程，我们可以去看源码，在[jvm/clojure/lang/LazySeq.java](https://github.com/clojure/clojure/blob/master/src/jvm/clojure/lang/LazySeq.java)中：
 ```java
 public final class LazySeq extends Obj implements ISeq, Sequential, List, IPending, IHashEq{
     private transient IFn fn;
